@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>제주 선상낚시 자리 선택 가이드 — 항구·풍향·물때로 오늘의 10인승 좌석 TOP 3</title>
+  <meta name="description" content="제주 9개 항구(한림·신창·제주·애월·모슬포·사계·강정·서귀포·성산)의 풍향·풍속(m/s)·물때·해류로 배의 선진입 방향 Δ와 10인승 좌석 순위를 계산하는 가이드. 검증 전 가설 모델.">
+
+  <!-- Open Graph (카카오톡 등 링크 미리보기) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="제주 자리 선택 가이드">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="제주 선상낚시 자리 선택 가이드 — 오늘의 10인승 좌석 TOP 3">
+  <meta property="og:description" content="항구·풍향·물때만 고르면 3원 벡터 합성으로 선진입 방향 Δ와 10인승 좌석 순위를 한눈에. (검증 전 가설 모델)">
+  <meta property="og:url" content="https://jkeolham.github.io/jeju-seat-guide/">
+  <meta property="og:image" content="https://jkeolham.github.io/jeju-seat-guide/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="제주 선상낚시 자리 선택 가이드 — 배 위 10석 도식과 오전 추천 자리">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="제주 선상낚시 자리 선택 가이드 — 오늘의 10인승 좌석 TOP 3">
+  <meta name="twitter:description" content="항구·풍향·물때만 고르면 3원 벡터 합성으로 선진입 방향 Δ와 10인승 좌석 순위를 한눈에. (검증 전 가설 모델)">
+  <meta name="twitter:image" content="https://jkeolham.github.io/jeju-seat-guide/og-image.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">JEJU SEAT GUIDE · 제주 선상낚시</p>
+        <h1>제주 자리 선택 가이드</h1>
+      </div>
+      <span class="badge badge-hypothesis" title="문헌 정설이 아닌 실전 구술과 3원 벡터 물리 모델을 결합한 가설 모델입니다.">검증 전 가설 모델</span>
+    </div>
+    <p class="hero-sub">
+      항구·날짜·풍향만 고르면 <strong>3원 벡터 합성</strong>(해류 + 조류 + 풍압표류)으로 배가 흘러가는 방향 <strong>Δ</strong>를 계산하고,
+      오전(07~12시) 기준 10인승 좌석 순위를 제안합니다.
+    </p>
+    <p class="hero-warn">
+      ⚠ 회전조류·짝물(이층류)이 생기면 겉조류와 100m 바닥 속조류가 달라 <strong>“가짜 선진입 착시”</strong>가 생길 수 있습니다.
+      이 페이지는 <strong>검증 전 가설 모델</strong>이며, KHOA 실시간 조류는 연동하지 않고 Open-Meteo Marine 해류를 사용합니다.
+    </p>
+  </header>
+
+  <main class="layout">
+    <!-- ── 컨트롤 카드 ─────────────────────────────────────────── -->
+    <section class="card controls" aria-labelledby="controls-title">
+      <h2 id="controls-title" class="sr-only">항구·날짜·시뮬레이션 설정</h2>
+      <div class="controls-grid">
+        <label class="field">
+          <span class="field-label">항구 (제주 9곳)</span>
+          <select id="port-select" class="select"></select>
+        </label>
+
+        <div class="field">
+          <span class="field-label">날짜 (KST · 예보 −2 ~ +7일)</span>
+          <div class="date-row">
+            <button type="button" class="icon-btn" id="prev-day" aria-label="이전 날짜">‹</button>
+            <input type="date" id="date-input" class="date-input" aria-label="날짜 선택">
+            <button type="button" class="icon-btn" id="next-day" aria-label="다음 날짜">›</button>
+          </div>
+          <div class="chips" id="date-chips"></div>
+        </div>
+
+        <label class="switch-field" for="manual-toggle">
+          <span class="field-label">풍향·물때 수동 시뮬레이션</span>
+          <span class="switch-wrap">
+            <input type="checkbox" id="manual-toggle" class="switch-input">
+            <span class="switch" aria-hidden="true"></span>
+            <span class="switch-text" id="manual-toggle-text">꺼짐 · Open-Meteo 자동 조회</span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 수동 시뮬레이션 패널 -->
+      <div class="manual-panel" id="manual-panel" hidden>
+        <div class="manual-block">
+          <span class="field-label">풍향 <small>불어오는 방향</small></span>
+          <div class="dir-buttons" id="dir-buttons" role="group" aria-label="풍향 8방위"></div>
+          <div class="range-row">
+            <input type="range" id="wind-dir-range" min="0" max="355" step="5" aria-label="풍향 각도">
+            <output id="wind-dir-out" class="range-out"></output>
+          </div>
+        </div>
+
+        <div class="manual-block">
+          <span class="field-label">풍속 <small>m/s</small></span>
+          <div class="range-row">
+            <input type="range" id="wind-speed-range" min="0" max="20" step="0.5" aria-label="풍속 m/s">
+            <output id="wind-speed-out" class="range-out"></output>
+          </div>
+          <div class="hint" id="wind-speed-hint"></div>
+        </div>
+
+        <div class="manual-block">
+          <span class="field-label">물때 <small>해역 기본 조류 방향 적용</small></span>
+          <div class="seg" id="tide-seg" role="group" aria-label="물때">
+            <button type="button" data-tide="flood" class="seg-btn">밀물</button>
+            <button type="button" data-tide="ebb" class="seg-btn">썰물</button>
+          </div>
+          <div class="hint" id="tide-hint"></div>
+        </div>
+
+        <div class="manual-block presets">
+          <span class="field-label">검증 사례 프리셋 <small>바로 눌러 확인</small></span>
+          <div class="chips" id="preset-chips"></div>
+        </div>
+      </div>
+
+      <div class="status-row" id="status-row" aria-live="polite"></div>
+    </section>
+
+    <!-- ── 한 줄 요약 카드 ─────────────────────────────────────── -->
+    <section class="card summary" id="summary-card" aria-live="polite">
+      <div class="summary-head">
+        <h2>오늘의 한 줄 요약</h2>
+        <span class="summary-date" id="summary-date"></span>
+      </div>
+      <div id="summary-body" class="summary-body">
+        <p class="placeholder">데이터를 불러오는 중…</p>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <!-- ── 배 위 10석 SVG 도식 ───────────────────────────────── -->
+      <section class="card diagram-card" aria-labelledby="diagram-title">
+        <div class="card-head">
+          <h2 id="diagram-title">배 위 10석 도식</h2>
+          <span class="cap">선수 ↑ · 좌현 1~5 / 우현 6~10</span>
+        </div>
+        <div id="boat-diagram" class="boat-diagram"></div>
+        <ul class="legend" aria-label="도식 범례">
+          <li><span class="lg-swatch lg-rank"></span>좌석 색 · 1위(금) → 10위(파랑)</li>
+          <li><span class="lg-swatch lg-cog"></span>배 표류 COG 화살표 (Δ)</li>
+          <li><span class="lg-swatch lg-wedge"></span>진입면 하이라이트 (Δ ±45°)</li>
+          <li><span class="lg-swatch lg-wind"></span>풍향(선수 정렬) · 바람은 선수에서 불어옴</li>
+        </ul>
+      </section>
+
+      <!-- ── 오전 기준 10석 순위 ──────────────────────────────── -->
+      <section class="card ranking-card" aria-labelledby="ranking-title">
+        <div class="card-head">
+          <h2 id="ranking-title">오전 기준 10석 순위</h2>
+          <span class="cap">07~12시 평균 Δ</span>
+        </div>
+        <div id="ranking-wrap"></div>
+        <p class="notice" id="choice-note"></p>
+      </section>
+
+      <!-- ── 시간대별 표 ──────────────────────────────────────── -->
+      <section class="card table-card" aria-labelledby="hourly-title">
+        <div class="card-head">
+          <h2 id="hourly-title">시간대별 선진입 예측</h2>
+          <span class="cap">05:00 ~ 17:00 · 풍속 m/s</span>
+        </div>
+        <div class="table-scroll" tabindex="0" aria-label="시간대별 표 (가로 스크롤)">
+          <table id="hourly-table" class="data-table"></table>
+        </div>
+        <p class="table-note">풍향은 바람이 <strong>불어오는</strong> 방향, 해류·조류는 물이 <strong>흐르는</strong> 방향입니다. Δ는 선수 기준 시계방향(우현 90°·선미 180°·좌현 270°).</p>
+      </section>
+
+      <!-- ── 진입 유형 가이드 ────────────────────────────────── -->
+      <section class="card guide-card" aria-labelledby="guide-title">
+        <div class="card-head">
+          <h2 id="guide-title">진입 유형 가이드</h2>
+          <span class="cap">측면 vs 전후</span>
+        </div>
+        <div id="guide-cards" class="guide-list"></div>
+      </section>
+
+      <!-- ── 현장 팁 ─────────────────────────────────────────── -->
+      <section class="card tips-card" aria-labelledby="tips-title">
+        <div class="card-head">
+          <h2 id="tips-title">현장 팁 · 연박자 우선권</h2>
+          <span class="cap">중간석 원투 전술</span>
+        </div>
+        <ul class="tips-list">
+          <li><strong>연박자 우선권</strong> — 제주 심해갑은 연박자(40~60%)·단체 우선권 때문에 1일 단독 출조 시 중간 통로석 배정이 잦습니다. 최적 코너 순위표는 “뽑기 운이 좋을 때”의 기준으로 보고, 중간석을 받았을 때의 전술을 함께 준비하세요.</li>
+          <li><strong>중간석 사선 20~30m 원투</strong> — 배가 흘러가는 진행 방향(COG)의 <strong>바깥쪽 사선 20~30m</strong>로 원투하면, 옆자리 줄과 겹치지 않고 띠 가장자리를 만들 수 있습니다.</li>
+          <li><strong>전후진입(Δ≈0°/180°)은 선점</strong> — 유리한 끝 양현 코너 2자리가 확실히 갈리므로 순번이 빠르면 망설이지 말고 그 2자리를 먼저 잡으세요.</li>
+          <li><strong>측면진입(Δ≈90°/270°)은 폭이 넓음</strong> — 유리한 현(우현/좌현) 쪽 폭이 넓어 순번이 늦어도 무방합니다.</li>
+          <li><strong>풍속 2.0 m/s 미만은 판정 유보</strong> — 약풍이면 뱃머리가 바람에 정렬되지 않아 Δ 해석이 어렵고, 조류·엔진 영향이 커집니다.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <a class="btn-cal" href="https://jkeolham.github.io/sea-fishing-calendar/" target="_blank" rel="noopener">🌙 바다낚시 조석달력 열기 →</a>
+    <p class="footnote">
+      데이터: Open-Meteo <code>api.open-meteo.com</code> 바람(10 m, m/s) · <code>marine-api.open-meteo.com</code> 파고·해류 ·
+      물때 웹앱 조석 데이터. KHOA 실시간 조류는 아직 연동 전입니다.
+      이 페이지는 <strong>검증 전 가설 모델</strong>이며, 실제 출조 판단의 보조 자료로만 사용하세요.
+    </p>
+  </footer>
+</div>
+
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

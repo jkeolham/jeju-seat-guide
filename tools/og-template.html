@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>OG image — 제주 자리 선택 가이드</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #f1f5f9;
+    background:
+      radial-gradient(circle at 86% 12%, #1d4273 0%, rgba(29, 66, 115, 0) 52%),
+      radial-gradient(circle at 8% 96%, #0f3b52 0%, rgba(15, 59, 82, 0) 46%),
+      #071222;
+  }
+  .wrap { width: 1200px; height: 630px; display: flex; align-items: center; padding: 44px 56px 44px 60px; gap: 28px; }
+  .left { flex: 1 1 auto; min-width: 0; }
+  .eyebrow { font-size: 17px; font-weight: 800; letter-spacing: 0.16em; color: #22d3ee; margin: 0 0 8px; }
+  h1 { margin: 0; font-size: 62px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 900; }
+  h1 span { color: #fbbf24; }
+  .sub { margin: 14px 0 20px; font-size: 25px; font-weight: 700; color: #cbd5e1; }
+  .sub b { color: #fff; }
+  .feats { margin: 0 0 20px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 20.5px; color: #dbeafe; }
+  .feats li { display: flex; align-items: center; gap: 10px; }
+  .feats .dot { width: 10px; height: 10px; border-radius: 50%; background: #22d3ee; flex: 0 0 auto; }
+  .row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; padding: 8px 16px; border-radius: 999px;
+    font-size: 17px; font-weight: 800;
+    border: 1px solid rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.16); color: #fbbf24;
+  }
+  .url { font-size: 20px; font-weight: 800; color: #22d3ee; letter-spacing: 0.01em; }
+  .url small { color: #94a3b8; font-weight: 600; margin-right: 8px; }
+  .right { flex: 0 0 388px; display: flex; justify-content: center; align-items: center; }
+  svg { width: 388px; height: 548px; display: block; }
+  .hull { fill: #0e2138; stroke: #44689a; stroke-width: 2.5; }
+  .hull-label { fill: #94a3b8; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; }
+  .wedge { fill: rgba(34, 211, 238, 0.14); stroke: rgba(34, 211, 238, 0.5); stroke-width: 1.5; stroke-dasharray: 5 5; }
+  .cog-line { stroke: #22d3ee; stroke-width: 5; stroke-linecap: round; fill: none; }
+  .wind-line { stroke: #e2e8f0; stroke-width: 4; stroke-linecap: round; fill: none; }
+  .seat-num { fill: #0b192c; font-weight: 800; font-size: 21px; }
+  .seat-rank { fill: #0b192c; font-weight: 800; font-size: 12px; }
+  .arrow-label { fill: #f1f5f9; font-size: 12px; font-weight: 700; }
+  .arrow-label.sub { fill: #94a3b8; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <p class="eyebrow">JEJU SEAT GUIDE · 제주 선상낚시</p>
+    <h1>제주 자리 선택<br><span>가이드</span></h1>
+    <p class="sub">항구·풍향·물때로 <b>오늘의 10인승 좌석 TOP 3</b></p>
+    <ul class="feats">
+      <li><span class="dot"></span>제주 9개 항구 — 한림·신창 주력 포함</li>
+      <li><span class="dot"></span>바람(m/s) + 해류 + 풍압표류 3원 벡터 합성 → Δ</li>
+      <li><span class="dot"></span>오전 기준 10석 순위 · 짝물·파고 경보</li>
+    </ul>
+    <div class="row">
+      <span class="pill">검증 전 가설 모델</span>
+      <span class="url"><small>jkeolham.github.io</small>/jeju-seat-guide/</span>
+    </div>
+  </div>
+
+  <div class="right">
+    <svg viewBox="0 0 460 640" role="img" aria-label="배 위 10석 도식 (예시 Δ 45°)">
+      <defs>
+        <marker id="cogArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/>
+        </marker>
+        <marker id="windArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#e2e8f0"/>
+        </marker>
+      </defs>
+
+      <!-- 진입면 Δ=45° -->
+      <g transform="rotate(45 230 342)">
+        <path class="wedge" d="M230 342 L 74.4 186.4 A 220 220 0 0 1 385.6 186.4 Z"/>
+      </g>
+
+      <!-- 선체 -->
+      <path class="hull" d="M230 84 C 262 92, 308 120, 318 190 L 322 232 L 322 562 Q 322 584 300 584 L 160 584 Q 138 584 138 562 L 138 232 L 142 190 C 152 120, 198 92, 230 84 Z"/>
+      <text class="hull-label" x="230" y="124" text-anchor="middle">선수 ▲</text>
+      <text class="hull-label" x="124" y="342" text-anchor="middle" transform="rotate(-90 124 342)">좌현 · PORT</text>
+      <text class="hull-label" x="336" y="342" text-anchor="middle" transform="rotate(90 336 342)">우현 · STBD</text>
+      <text class="hull-label" x="230" y="548" text-anchor="middle">선미</text>
+
+      <!-- COG 화살표 Δ=45° (좌석 아래 레이어) -->
+      <g transform="rotate(45 230 342)">
+        <line class="cog-line" x1="230" y1="342" x2="230" y2="136" marker-end="url(#cogArrow)"/>
+      </g>
+      <circle cx="230" cy="342" r="5" fill="#22d3ee" stroke="#0e2138" stroke-width="2"/>
+
+      <!-- 좌석: Δ=45° 순위 1좌현선수(1) 2우현선미(10) 3우현선수(6) 4좌현선미(5) 5좌현2(2) 6우현4(9) 7우현2(7) 8좌현4(4) 9우현중앙(8) 10좌현중앙(3) -->
+      <g>
+        <rect x="156" y="186" width="62" height="56" rx="12" fill="hsl(45 88% 56%)"/>
+        <text class="seat-num" x="187" y="209" text-anchor="middle">1</text><text class="seat-rank" x="187" y="231" text-anchor="middle">1위</text>
+      </g>
+      <g>
+        <rect x="156" y="250" width="62" height="56" rx="12" fill="hsl(121 88% 56%)"/>
+        <text class="seat-num" x="187" y="273" text-anchor="middle">2</text><text class="seat-rank" x="187" y="295" text-anchor="middle">5위</text>
+      </g>
+      <g>
+        <rect x="156" y="314" width="62" height="56" rx="12" fill="hsl(216 88% 56%)"/>
+        <text class="seat-num" x="187" y="337" text-anchor="middle">3</text><text class="seat-rank" x="187" y="359" text-anchor="middle">10위</text>
+      </g>
+      <g>
+        <rect x="156" y="378" width="62" height="56" rx="12" fill="hsl(178 88% 56%)"/>
+        <text class="seat-num" x="187" y="401" text-anchor="middle">4</text><text class="seat-rank" x="187" y="423" text-anchor="middle">8위</text>
+      </g>
+      <g>
+        <rect x="156" y="442" width="62" height="56" rx="12" fill="hsl(102 88% 56%)"/>
+        <text class="seat-num" x="187" y="465" text-anchor="middle">5</text><text class="seat-rank" x="187" y="487" text-anchor="middle">4위</text>
+      </g>
+      <g>
+        <rect x="242" y="186" width="62" height="56" rx="12" fill="hsl(83 88% 56%)"/>
+        <text class="seat-num" x="273" y="209" text-anchor="middle">6</text><text class="seat-rank" x="273" y="231" text-anchor="middle">3위</text>
+      </g>
+      <g>
+        <rect x="242" y="250" width="62" height="56" rx="12" fill="hsl(159 88% 56%)"/>
+        <text class="seat-num" x="273" y="273" text-anchor="middle">7</text><text class="seat-rank" x="273" y="295" text-anchor="middle">7위</text>
+      </g>
+      <g>
+        <rect x="242" y="314" width="62" height="56" rx="12" fill="hsl(197 88% 56%)"/>
+        <text class="seat-num" x="273" y="337" text-anchor="middle">8</text><text class="seat-rank" x="273" y="359" text-anchor="middle">9위</text>
+      </g>
+      <g>
+        <rect x="242" y="378" width="62" height="56" rx="12" fill="hsl(140 88% 56%)"/>
+        <text class="seat-num" x="273" y="401" text-anchor="middle">9</text><text class="seat-rank" x="273" y="423" text-anchor="middle">6위</text>
+      </g>
+      <g>
+        <rect x="242" y="442" width="62" height="56" rx="12" fill="hsl(64 88% 56%)"/>
+        <text class="seat-num" x="273" y="465" text-anchor="middle">10</text><text class="seat-rank" x="273" y="487" text-anchor="middle">2위</text>
+      </g>
+
+      <!-- 풍향 -->
+      <line class="wind-line" x1="230" y1="8" x2="230" y2="66" marker-end="url(#windArrow)"/>
+      <text class="arrow-label sub" x="14" y="24">풍향(불어오는 방향)</text>
+      <text class="arrow-label" x="14" y="42">북서 315° · 5.0 m/s</text>
+      <text class="arrow-label sub" x="446" y="24" text-anchor="end">오전 평균 Δ</text>
+      <text class="arrow-label" x="446" y="42" text-anchor="end">45.0° · 우현쪽 선수</text>
+    </svg>
+  </div>
+</div>
+</body>
+</html>
