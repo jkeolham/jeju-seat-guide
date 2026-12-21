@@ -29,6 +29,9 @@ jobs:
       - name: Run calculation engine unit tests
         run: node --test tests/engine.test.mjs
 
+      - name: Setup Pages (enable GitHub Actions source if needed)
+        uses: actions/configure-pages@v5
+
       - name: Upload static site artifact
         uses: actions/upload-pages-artifact@v3
         with:
