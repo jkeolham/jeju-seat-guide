@@ -113,13 +113,16 @@ def check_page(browser, url, width, height, out_path, color_scheme="dark", label
     resp = page.goto(url, wait_until="domcontentloaded", timeout=30000)
     wait_ready(page)
     ov = page.evaluate(OVERFLOW_JS)
+    panel_display = page.evaluate("() => getComputedStyle(document.getElementById('manual-panel')).display")
+    is_manual = 'manual=1' in url
+    panel_ok = (panel_display != 'none') if is_manual else (panel_display == 'none')
     title = page.title()
     page.screenshot(path=str(out_path), full_page=True)
     summary = page.inner_text("#summary-body")[:300].replace("\n", " | ")
     status = page.inner_text("#status-row")[:220].replace("\n", " | ")
 
-    ok = ov["docScroll"] <= width + 1 and ov["bodyScroll"] <= width + 1 and not (console_errors or page_errors)
-    print(f"[{label or color_scheme}] {width}x{height} HTTP {resp.status if resp else '?'} -> {'PASS' if ok else 'FAIL'}")
+    ok = ov["docScroll"] <= width + 1 and ov["bodyScroll"] <= width + 1 and not (console_errors or page_errors) and panel_ok
+    print(f"[{label or color_scheme}] {width}x{height} HTTP {resp.status if resp else '?'} -> {'PASS' if ok else 'FAIL'} | manual-panel={panel_display} (expect {'shown' if is_manual else 'hidden'})")
     print(f"   title: {title}")
     print(f"   scrollWidth doc={ov['docScroll']} body={ov['bodyScroll']} vw={ov['vw']} offenders={ov['offenders']}")
     print(f"   console_errors={console_errors[:3]} page_errors={page_errors[:3]} failed_requests={failed_requests[:3]}")

@@ -296,6 +296,8 @@ input[type="range"]:focus-visible {
 .switch-input:checked + .switch::after { transform: translateX(20px); }
 .switch-text { font-size: 13px; font-weight: 600; color: var(--text-2); }
 
+/* hidden 속성이 display:grid 보다 우선하도록 명시 (자동 모드에서 수동 패널 숨김) */
+.manual-panel[hidden] { display: none; }
 .manual-panel {
   margin-top: 14px;
   padding-top: 14px;
