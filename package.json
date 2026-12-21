@@ -5,6 +5,6 @@
   "type": "module",
   "description": "제주 선상 낚시 자리(선적) 선택 가이드 — 3원 벡터 합성 + 10인승 좌석 3요소 모델",
   "scripts": {
-    "test": "node --test tests/engine.test.mjs"
+    "test": "node --test tests/engine.test.mjs tests/khoa.test.mjs"
   }
 }

@@ -1,6 +1,8 @@
 /**
  * 제주 자리 선택 가이드 — UI 로직 (순수 정적, 외부 라이브러리 없음)
- *  - Open-Meteo 바람(api.open-meteo.com, m/s) + 파고·해류(marine-api.open-meteo.com)
+ *  - data/khoa-currents.json(KHOA 조류예보 + Open-Meteo 날씨 동봉) 우선 사용
+ *  - KHOA 데이터가 없거나 날짜·정점·날씨가 맞지 않으면 Open-Meteo 실시간 호출
+ *    (api.open-meteo.com 바람 m/s + marine-api.open-meteo.com 파고·해류)로 조용히 폴백
  *  - 실패·누락 시 해역 4방위 기본 조류로 폴백 + 배지 표시
  *  - 풍향·풍속·물때 수동 시뮬레이션 모드
  */
@@ -9,6 +11,9 @@ import {
   getPort, degToCompass8, compassLabel, mod360, addDays, buildTideEvents,
   buildPrediction, topSeats, windDriftMagnitude,
 } from './engine.js';
+import {
+  KHOA_DATA_PATH, KHOA_FALLBACK_BADGE, extractKhoaDay, khoaSourceBadge,
+} from './khoa.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +76,9 @@ const state = {
   tide: 'flood',
   tides: null,
   tidesErr: null,
+  khoa: null, // data/khoa-currents.json 원본
+  khoaErr: null,
+  khoaResult: null, // 이번 렌더에 실제로 쓴 KHOA 변환 결과
   cache: new Map(), // key `${port}|${date}` → {wind?, marine?, fetchedAt?, windErr?, marineErr?}
   pred: null,
   entry: null,
@@ -206,14 +214,25 @@ async function update() {
   const dateStr = state.date;
   const needWind = !state.manual;
 
-  if (needsFetch(port, dateStr, needWind)) setLoading(true);
+  // 1) KHOA 동봉 데이터 우선 — 수동 모드가 아니고 날짜·정점·날씨_status가 모두 맞을 때만
+  let khoa = null;
+  if (!state.manual && state.khoa) {
+    const r = extractKhoaDay(state.khoa, port.id, dateStr);
+    if (r.ok) khoa = r;
+  }
 
   let entry;
-  try {
-    const res = await ensureData(port, dateStr, needWind);
-    entry = res.entry;
-  } catch (e) {
-    entry = state.cache.get(`${port.id}|${dateStr}`) || {};
+  if (khoa) {
+    entry = { wind: khoa.windHourly, marine: khoa.marineHourly, fetchedAt: null, origin: 'khoa', khoa };
+  } else {
+    if (needsFetch(port, dateStr, needWind)) setLoading(true);
+    try {
+      const res = await ensureData(port, dateStr, needWind);
+      entry = res.entry;
+    } catch (e) {
+      entry = state.cache.get(`${port.id}|${dateStr}`) || {};
+    }
+    entry.origin = state.manual ? 'manual' : 'open-meteo';
   }
   if (seq !== state.renderSeq) return; // 더 최신 요청이 있으면 폐기
 
@@ -231,8 +250,11 @@ async function update() {
     manual,
   });
 
+  pred.origin = entry?.origin || (state.manual ? 'manual' : 'open-meteo');
+  pred.khoa = khoa;
   state.pred = pred;
   state.entry = entry;
+  state.khoaResult = khoa;
   state.tideInfo = tideInfo;
   syncUrl();
   renderAll(pred, entry, tideInfo);
@@ -254,26 +276,41 @@ function renderStatus(pred, entry, tideInfo) {
   const area = SEA_AREAS[port.area];
   const parts = [];
 
+  const origin = entry?.origin || (state.manual ? 'manual' : 'open-meteo');
   if (state.manual) {
     parts.push('<span class="badge badge-manual">수동 시뮬레이션</span>');
     parts.push(`<span class="meta-item">풍향 ${compassLabel(state.windDirDeg)} · ${state.windMs.toFixed(1)} m/s · ${state.tide === 'flood' ? '밀물' : '썰물'} (해역 기본 조류 ${area.defaultSpeedMs.toFixed(2)} m/s)</span>`);
+  } else if (origin === 'khoa' && entry?.khoa) {
+    // KHOA 동봉 데이터 사용 — 출처 배지 (가운뎃점 대신 콤마)
+    const k = entry.khoa;
+    parts.push(`<span class="badge badge-khoa" data-source="khoa" title="data/khoa-currents.json — KHOA 조류예보 ${k.code} ${k.name} (${k.label}), 생성 ${k.generatedAt || '—'}">${khoaSourceBadge(k)}</span>`);
+    if (pred.sources.defaultCurrent > 0) {
+      parts.push(`<span class="badge badge-warn">기본값 폴백 ${pred.sources.defaultCurrent}시간</span>`);
+    }
   } else {
+    // Open-Meteo 실시간 폴백 — 출처 배지 (가운뎃점 대신 콤마 없이 문구 그대로)
+    parts.push(`<span class="badge badge-fallback" data-source="open-meteo-fallback" title="KHOA 동봉 데이터를 쓸 수 없어 Open-Meteo 실시간 조회로 폴백">${KHOA_FALLBACK_BADGE}</span>`);
     const windFailed = !entry || entry.wind === undefined || entry.wind === null;
     if (windFailed) {
       parts.push('<span class="badge badge-warn">바람 예보 없음 · 폴백</span>');
     } else if (pred.sources.defaultCurrent > 0) {
       parts.push(`<span class="badge badge-warn">예보 자동 + 기본값 폴백 ${pred.sources.defaultCurrent}시간</span>`);
-    } else {
-      parts.push('<span class="badge badge-auto">예보 자동 · Open-Meteo</span>');
     }
     if (entry?.fetchedAt) {
       parts.push(`<span class="meta-item">바람·해양 조회 ${kstTimeFmt.format(entry.fetchedAt)} KST</span>`);
     }
   }
 
-  const khoaText = port.khoa.code === 'Open-Meteo Marine'
-    ? '해류 Open-Meteo Marine'
-    : `KHOA ${port.khoa.code} (실시간 미연동)`;
+  let khoaText;
+  if (port.khoa.code === 'Open-Meteo Marine') {
+    khoaText = '해류 Open-Meteo Marine';
+  } else if (origin === 'khoa' && entry?.khoa) {
+    khoaText = `KHOA ${port.khoa.code} ${entry.khoa.name} (${entry.khoa.label})`;
+  } else if (state.manual) {
+    khoaText = `KHOA ${port.khoa.code} (수동 시뮬레이션)`;
+  } else {
+    khoaText = `KHOA ${port.khoa.code} 미사용 / Open-Meteo 대체`;
+  }
   parts.push(`<span class="meta-item">${port.name} · ${area.name} · ${khoaText}</span>`);
   if (tideInfo?.day) {
     parts.push(`<span class="meta-item">물때 ${tideInfo.day.tideName} · 조류 세기 ${tideInfo.day.currentPct}%</span>`);
@@ -333,9 +370,11 @@ function renderSummary(pred, tideInfo) {
 
   const srcText = state.manual
     ? '수동 입력 기준'
-    : (pred.sources.defaultCurrent > 0
-      ? `해류 ${pred.sources.apiCurrent}/${pred.sources.total}시간 예보 · ${pred.sources.defaultCurrent}시간 해역 기본값`
-      : '해류 Open-Meteo Marine');
+    : (pred.origin === 'khoa'
+      ? `조류·바람 KHOA ${pred.khoa?.code || ''} 동봉 예보`
+      : (pred.sources.defaultCurrent > 0
+        ? `해류 ${pred.sources.apiCurrent}/${pred.sources.total}시간 예보 · ${pred.sources.defaultCurrent}시간 해역 기본값`
+        : '해류 Open-Meteo Marine'));
   const waveText = m.waveMaxM === null ? '파고 —' : `오전 최대 파고 ${m.waveMaxM.toFixed(1)} m`;
   parts.push(`<p class="sum-meta">오전(07~12시) 평균 풍속 ${m.windMs.toFixed(1)} m/s · ${waveText} · ${srcText}${tideInfo?.day ? ` · 물때 ${tideInfo.day.tideName}(${tideInfo.day.currentPct}%)` : ''}</p>`);
 
@@ -439,8 +478,11 @@ function renderDiagram(pred) {
 function renderHourlyTable(pred) {
   const nowHour = Number(kstHourFmt.format(new Date()));
   const isToday = pred.dateStr === TODAY;
-  const srcTag = (src) => {
-    if (src === 'api') return '<span class="src src-api">예보</span>';
+  const srcTag = (src, kind) => {
+    if (src === 'api') {
+      if (kind === 'current' && pred.origin === 'khoa') return '<span class="src src-khoa">KHOA</span>';
+      return '<span class="src src-api">예보</span>';
+    }
     if (src === 'manual') return '<span class="src src-manual">수동</span>';
     if (src === 'default') return '<span class="src src-default">기본</span>';
     return '';
@@ -454,8 +496,8 @@ function renderHourlyTable(pred) {
 
     const windCell = h.windMs === null
       ? '<span class="muted">—</span>'
-      : `<strong>${degToCompass8(h.windDirDeg)} ${Math.round(h.windDirDeg)}°</strong> · ${h.windMs.toFixed(1)} m/s${srcTag(h.windSource)}`;
-    const curCell = `<span class="muted">${h.tide === 'flood' ? '밀물' : '썰물'}</span> · <strong>${degToCompass8(h.currentDirDeg)} ${Math.round(h.currentDirDeg)}°</strong> · ${h.currentMs.toFixed(2)} m/s${srcTag(h.currentSource)}`;
+      : `<strong>${degToCompass8(h.windDirDeg)} ${Math.round(h.windDirDeg)}°</strong> · ${h.windMs.toFixed(1)} m/s${srcTag(h.windSource, 'wind')}`;
+    const curCell = `<span class="muted">${h.tide === 'flood' ? '밀물' : '썰물'}</span> · <strong>${degToCompass8(h.currentDirDeg)} ${Math.round(h.currentDirDeg)}°</strong> · ${h.currentMs.toFixed(2)} m/s${srcTag(h.currentSource, 'current')}`;
     const waveCell = h.waveM === null ? '<span class="muted">—</span>' : h.waveM.toFixed(2);
     let deltaCell;
     if (h.deltaDeg === null) deltaCell = '<span class="muted">—</span>';
@@ -603,7 +645,7 @@ function syncControlValues() {
     chip.classList.toggle('active', chip.dataset.date === state.date);
   }
   el.manualToggle.checked = state.manual;
-  el.manualToggleText.textContent = state.manual ? '켜짐 · 수동 시뮬레이션' : '꺼짐 · Open-Meteo 자동 조회';
+  el.manualToggleText.textContent = state.manual ? '켜짐 · 수동 시뮬레이션' : '꺼짐 · 예보 자동 조회(KHOA 우선)';
   el.manualPanel.hidden = !state.manual;
 
   el.windDirRange.value = String(state.windDirDeg);
@@ -767,6 +809,19 @@ async function loadTides() {
   }
 }
 
+/** KHOA 동봉 조류예보 — 실패해도 페이지는 Open-Meteo 실시간 호출로 조용히 폴백 */
+async function loadKhoa() {
+  try {
+    const data = await fetchJson(KHOA_DATA_PATH, 8000);
+    if (!data || typeof data !== 'object' || !data.stations) throw new Error('KHOA 데이터 형식 오류');
+    state.khoa = data;
+    state.khoaErr = null;
+  } catch (e) {
+    state.khoa = null;
+    state.khoaErr = String(e?.message || e);
+  }
+}
+
 async function boot() {
   readUrl();
   initPortSelect();
@@ -775,7 +830,7 @@ async function boot() {
   syncControlValues();
   bindEvents();
   setLoading(true);
-  await loadTides();
+  await Promise.all([loadTides(), loadKhoa()]);
   await update();
 }
 

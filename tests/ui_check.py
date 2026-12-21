@@ -19,6 +19,7 @@ import socket
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -135,8 +136,9 @@ def check_page(browser, url, width, height, out_path, color_scheme="dark", label
     }
 
 
-def check_fallback(browser, base_url, date, out_path, block_wind=True, block_marine=True, label=""):
-    """API 차단 상태에서 폴백 동작 확인 (죽지 않고 배지 표시 + 가로 오버플로우 0)"""
+def check_fallback(browser, base_url, date, out_path, block_wind=True, block_marine=True, label="",
+                   block_khoa=False, expect_text=None):
+    """API·KHOA 동봉 데이터 차단 상태에서 폴백 동작 확인 (죽지 않고 배지 표시 + 가로 오버플로우 0)"""
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1,
                               color_scheme="dark", locale="ko-KR", timezone_id="Asia/Seoul")
     page = ctx.new_page()
@@ -150,6 +152,8 @@ def check_fallback(browser, base_url, date, out_path, block_wind=True, block_mar
         page.route("**/api.open-meteo.com/**", _abort)
     if block_marine:
         page.route("**/marine-api.open-meteo.com/**", _abort)
+    if block_khoa:
+        page.route("**/data/khoa-currents.json*", _abort)
     url = f"{base_url}/?port=hallim&date={date}"
     resp = page.goto(url, wait_until="domcontentloaded", timeout=30000)
     wait_ready(page, timeout=25000)
@@ -157,8 +161,9 @@ def check_fallback(browser, base_url, date, out_path, block_wind=True, block_mar
     summary = page.inner_text("#summary-body")
     ov = page.evaluate(OVERFLOW_JS)
     page.screenshot(path=str(out_path), full_page=True)
-    ok = (resp.status == 200) and not page_errors and ov["docScroll"] <= 391
-    print(f"[{label}] 390x844 HTTP {resp.status} -> {'PASS' if ok else 'FAIL'} | status: {status[:160]} | summary: {summary[:120]}")
+    text_ok = (expect_text in status) if expect_text else True
+    ok = (resp.status == 200) and not page_errors and ov["docScroll"] <= 391 and text_ok
+    print(f"[{label}] 390x844 HTTP {resp.status} -> {'PASS' if ok else 'FAIL'} (expect={expect_text!r} text_ok={text_ok}) | status: {status[:160]} | summary: {summary[:120]}")
     ctx.close()
     return ok, status, summary
 
@@ -195,7 +200,7 @@ def main():
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(env=build_env(), args=["--no-sandbox"])
-            date = time.strftime("%Y-%m-%d", time.localtime())
+            date = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")  # KST 기준(동봉 KHOA 데이터와 같은 날짜)
 
             # 1) 자동 모드 (Open-Meteo 실시간) — 한림항 오늘, 수동 프리셋이 아닌 실제 예보
             auto_url = f"{base}/?port=hallim&date={date}"
@@ -226,11 +231,19 @@ def main():
             if args.og:
                 make_og(browser, base, args.og)
 
-            # 5) API 차단 폴백 검증
+            # 5) 폴백 검증
+            #   a) KHOA 동봉 + Open-Meteo 모두 차단 → Open-Meteo 폴백 배지 + 바람 없음 폴백
+            #   b) KHOA 차단(Open-Meteo 해양 차단 없음) → Open-Meteo 실시간 폴백
+            #   c) 해양 API 차단(KHOA 허용) → 오늘 데이터면 KHOA 우선 사용
             if srv:  # 로컬 서버일 때만(라이브는 외부 API 차단 라우트가 동일하게 동작)
-                ok, st, sm = check_fallback(browser, base, date, out / "mobile-390-fallback-all.png", True, True, "fallback-all")
+                ok, st, sm = check_fallback(browser, base, date, out / "mobile-390-fallback-all.png", True, True,
+                                            "fallback-all", block_khoa=True, expect_text="Open-Meteo 해류 폴백")
                 all_ok &= ok
-                ok, st, sm = check_fallback(browser, base, date, out / "mobile-390-fallback-marine.png", False, True, "fallback-marine")
+                ok, st, sm = check_fallback(browser, base, date, out / "mobile-390-fallback-khoa-blocked.png", False, False,
+                                            "fallback-khoa-blocked", block_khoa=True, expect_text="Open-Meteo 해류 폴백")
+                all_ok &= ok
+                ok, st, sm = check_fallback(browser, base, date, out / "mobile-390-khoa-priority.png", False, True,
+                                            "khoa-priority-marine-blocked", block_khoa=False, expect_text="KHOA 실시간 조류예보")
                 all_ok &= ok
 
             browser.close()

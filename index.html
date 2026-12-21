@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>제주 선상낚시 자리 선택 가이드 — 항구·풍향·물때로 오늘의 10인승 좌석 TOP 3</title>
-  <meta name="description" content="제주 9개 항구(한림·신창·제주·애월·모슬포·사계·강정·서귀포·성산)의 풍향·풍속(m/s)·물때·해류로 배의 선진입 방향 Δ와 10인승 좌석 순위를 계산하는 가이드. 검증 전 가설 모델.">
+  <meta name="description" content="제주 9개 항구(한림·신창·제주·애월·모슬포·사계·강정·서귀포·성산)의 풍향·풍속(m/s)·물때·해류로 배의 선진입 방향 Δ와 10인승 좌석 순위를 계산하는 가이드. KHOA 조류예보 우선, Open-Meteo 폴백. 검증 전 가설 모델.">
 
   <!-- Open Graph (카카오톡 등 링크 미리보기) -->
   <meta property="og:type" content="website">
@@ -42,7 +42,7 @@
     </p>
     <p class="hero-warn">
       ⚠ 회전조류·짝물(이층류)이 생기면 겉조류와 100m 바닥 속조류가 달라 <strong>“가짜 선진입 착시”</strong>가 생길 수 있습니다.
-      이 페이지는 <strong>검증 전 가설 모델</strong>이며, KHOA 실시간 조류는 연동하지 않고 Open-Meteo Marine 해류를 사용합니다.
+      이 페이지는 <strong>검증 전 가설 모델</strong>이며, 한림·신창·제주·애월·성산은 KHOA 조류예보(<code>data/khoa-currents.json</code>, 매시간 갱신)를 우선 사용하고 데이터가 없는 날짜·항구는 Open-Meteo Marine 해류로 자동 폴백합니다.
     </p>
   </header>
 
@@ -71,7 +71,7 @@
           <span class="switch-wrap">
             <input type="checkbox" id="manual-toggle" class="switch-input">
             <span class="switch" aria-hidden="true"></span>
-            <span class="switch-text" id="manual-toggle-text">꺼짐 · Open-Meteo 자동 조회</span>
+            <span class="switch-text" id="manual-toggle-text">꺼짐 · 예보 자동 조회(KHOA 우선)</span>
           </span>
         </label>
       </div>
@@ -192,8 +192,9 @@
   <footer class="footer">
     <a class="btn-cal" href="https://jkeolham.github.io/sea-fishing-calendar/" target="_blank" rel="noopener">🌙 바다낚시 조석달력 열기 →</a>
     <p class="footnote">
-      데이터: Open-Meteo <code>api.open-meteo.com</code> 바람(10 m, m/s) · <code>marine-api.open-meteo.com</code> 파고·해류 ·
-      물때 웹앱 조석 데이터. KHOA 실시간 조류는 아직 연동 전입니다.
+      데이터: KHOA 조류예보 동봉 JSON(<code>data/khoa-currents.json</code>, 한림·신창 <code>23LTC02</code>, 제주·애월 <code>22MTC03</code>, 성산 <code>23LTC01</code> — 조류 + Open-Meteo 바람·파고 동봉) 우선 ·
+      없거나 맞지 않으면 Open-Meteo <code>api.open-meteo.com</code> 바람(10 m, m/s) · <code>marine-api.open-meteo.com</code> 파고·해류 폴백 ·
+      물때 웹앱 조석 데이터.
       이 페이지는 <strong>검증 전 가설 모델</strong>이며, 실제 출조 판단의 보조 자료로만 사용하세요.
     </p>
   </footer>

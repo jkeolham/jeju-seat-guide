@@ -390,7 +390,8 @@ export function buildPrediction({ port, dateStr, tideInfo, windHourly, marineHou
       currentSource = 'manual';
     } else if (marineHourly && marineHourly[hour]
       && Number.isFinite(marineHourly[hour].currentDirDeg) && Number.isFinite(marineHourly[hour].currentMs)
-      && marineHourly[hour].currentMs > 0.02) {
+      && (marineHourly[hour].khoa === true || marineHourly[hour].currentMs > 0.02)) {
+      // KHOA 조류(khoa:true)는 정조 무렵의 작은 유속도 실측값으로 그대로 사용
       currentDirDeg = mod360(marineHourly[hour].currentDirDeg);
       currentMs = marineHourly[hour].currentMs;
       currentSource = 'api';

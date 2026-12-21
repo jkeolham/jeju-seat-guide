@@ -8,15 +8,24 @@
 
 > ⚠ **검증 전 가설 모델** — 문헌 정설이 아니라 실전 구술과 3원 벡터 물리 모델을 결합한 가설입니다.
 > 회전조류·짝물(이층류) 시 겉조류와 100m 바닥 속조류가 달라 "가짜 선진입 착시"가 생길 수 있습니다.
-> KHOA 실시간 조류는 연동하지 않았고 Open-Meteo Marine 해류를 사용합니다.
+> 한림·신창·제주·애월·성산은 KHOA 조류예보 동봉 JSON(`data/khoa-currents.json`, 매시간 갱신)을 우선 사용하고,
+> 데이터가 없거나 날짜·정점·날씨가 맞지 않으면 Open-Meteo Marine 해류로 자동 폴백합니다.
 
 ## 기능
 
 - **최소 입력 3개**: 항구(제주 9곳) · 날짜(KST, 예보 −2 ~ +7일) · 풍향/풍속/물때 수동 시뮬레이션 토글
-- **Open-Meteo 자동 조회**
+- **데이터 우선순위**
+  - 1순위: `data/khoa-currents.json` (KHOA 조류예보 + Open-Meteo 바람·파고 동봉, N100 cron이 매시 정각 갱신·푸시)
+    - 정점 매핑: 한림·신창 → `23LTC02`, 제주·애월 → `22MTC03`, 성산 → `23LTC01`
+    - `hourly[].direction_deg`(흐르는 쪽 °) · `speed_ms`(m/s) · `weather.wind_speed_ms`/`wind_direction_deg` · `weather.wave_height_m`
+    - `meta.weather_status === 'ok'` 이고 선택 날짜의 05~17시 값이 모두 있을 때만 사용
+  - 2순위(자동 폴백): 아래 Open-Meteo 실시간 호출 — JSON 없음/실패, 날짜 불일치, 정점 누락, 날씨 상태 이상·항목 누락 시 조용히 폴백
+  - 출처 배지: `KHOA 실시간 조류예보, 갱신 HH:MM` / 폴백 시 `Open-Meteo 해류 폴백` (시간대별 표의 조류 셀에는 `KHOA` 태그)
+- **Open-Meteo 자동 조회(폴백)**
   - 바람: `api.open-meteo.com` `wind_speed_10m`(m/s), `wind_direction_10m`(불어오는 방향)
   - 해류·파고: `marine-api.open-meteo.com` `wave_height`, `ocean_current_velocity`(km/h→m/s 변환), `ocean_current_direction`(흐르는 쪽)
-  - 실패·누락 시 해역 4방위 기본 조류(밀물/썰물)로 폴백 + 배지 표시(`예보 자동` / `기본값 폴백`)
+  - 실패·누락 시 해역 4방위 기본 조류(밀물/썰물)로 폴백 + 배지 표시
+  - KHOA 조류는 정조 무렵의 작은 유속(≤0.02 m/s)도 실측값으로 그대로 사용(`khoa:true`), Open-Meteo 해류만 0.02 m/s 이하를 누락으로 처리
 - **계산 엔진** (`assets/engine.js`, 순수 함수)
   - `Heading = 풍향`, 풍압표류 방향 `풍향 + 180°`, 크기 `clamp(0.07 + (wind_ms/12)*0.25, 0.07, 0.32)` m/s (풍속 0이면 0)
   - `V_ship = V_current + V_wind_drift`, `Δ = (COG(V_ship) − Heading) mod 360°`
@@ -33,21 +42,24 @@
 ```
 index.html                 페이지 (OG 메타 태그 포함)
 assets/engine.js           계산 엔진 (순수 ES 모듈)
-assets/app.js              UI·Open-Meteo 조회·렌더링
+assets/khoa.js             KHOA 동봉 JSON 어댑터 (정점 매핑·검증·시간별 변환·출처 배지)
+assets/app.js              UI·KHOA 우선 사용·Open-Meteo 폴백 조회·렌더링
 assets/styles.css          스타일 (다크/라이트)
+data/khoa-currents.json    KHOA 조류예보 + Open-Meteo 날씨 동봉 (N100 cron 매시 갱신 — 손으로 덮어쓰지 말 것)
 data/tides-jeju.json       제주 9개 항구 조석 시각 (2026~2028, 물때 웹앱 데이터에서 추출)
 tools/build_tide_data.py   조석 데이터 추출 스크립트
 tools/og-template.html     1200×630 OG 이미지 템플릿
 og-image.png               1200×630 OG 이미지
 tests/engine.test.mjs      계산 엔진 단위 테스트 (Node 내장 test runner)
+tests/khoa.test.mjs        KHOA 파싱·매핑·폴백·배지 단위 테스트
 tests/ui_check.py          Playwright 헤드리스 UI 검증 (스크린샷·오버플로우·콘솔 에러·폴백)
 ```
 
 ## 테스트
 
 ```bash
-# 계산 엔진 단위 테스트 (Node 20+)
-node --test tests/engine.test.mjs
+# 단위 테스트 (Node 20+) — engine + khoa
+node --test tests/engine.test.mjs tests/khoa.test.mjs
 
 # UI 검증 (Playwright + Chromium)
 python3 tests/ui_check.py --out tests/screens
@@ -74,7 +86,7 @@ python3 tests/ui_check.py --out tests/screens
 ## 남은 한계
 
 - **검증 전 가설 모델**: 사용자 교차검증 4건 외에는 실측 검증이 없습니다. 회전조류·짝물 시 "가짜 선진입 착시" 가능.
-- **KHOA 실시간 조류 미연동**: KHOA 관측점 코드는 매핑표에만 두었고 실제 조회는 Open-Meteo Marine(0.08° 격자)을 사용합니다. 연안 정확도는 제한적입니다.
+- **KHOA 동봉 데이터 범위**: `data/khoa-currents.json`은 오늘(KST) 하루·3개 정점(`23LTC02` 한림/신창, `22MTC03` 제주/애월, `23LTC01` 성산)만 담습니다. 남부 4개 항구(모슬포·사계·강정·서귀포)와 내일 이후 날짜는 Open-Meteo 실시간 폴백입니다. 연안 정확도는 제한적입니다.
 - **조석 데이터**: 물때 웹앱의 항구별 만·간조 시각으로 밀물/썰물을 판정합니다(제주 정조 +1.5시간 지연 보정은 별도 적용하지 않음). 2026~2028년 범위만 내장.
 - **월별 OG 이미지 아님**: `og-image.png`는 정적 1장입니다(월별 자동 갱신 없음).
 - Open-Meteo 무료 API의 예보 범위(바람 16일·해양 10일)에 맞춰 날짜 선택은 오늘 −2 ~ +7일로 제한했습니다.
