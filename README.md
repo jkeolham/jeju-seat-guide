@@ -81,5 +81,5 @@ python3 tests/ui_check.py --out tests/screens
 
 ## GitHub Pages
 
-`.github/workflows/pages.yml` — `main` 푸시 시 단위 테스트 → 정적 아티팩트 업로드 → GitHub Pages 배포.
-저장소 Settings → Pages → Source: **GitHub Actions** 로 설정하면 자동 배포됩니다.
+- 현재 배포: **Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)`** (레거시 정적 배포). `main`에 push하면 GitHub가 자동으로 다시 배포합니다.
+- `.github/workflows/pages.yml`(단위 테스트 → `upload-pages-artifact` → `deploy-pages`, `configure-pages@v5` 포함)도 준비돼 있지만, 이 저장소를 만든 Pickle GitHub 앱 토큰에 `workflows` 권한이 없어 원격에는 올리지 못했습니다. 원본은 작업 워크스페이스 `/workspace/work/jeju-seat-guide-workflow/pages.yml`에 보관돼 있으며, 사용자가 GitHub 웹에서 같은 경로로 추가하고 Pages Source를 `GitHub Actions`로 바꾸면 그때부터 워크플로 배포로 전환됩니다.
